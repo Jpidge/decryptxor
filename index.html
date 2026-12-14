@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>XOR Cipher Cracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#161410; --bg2:#1d1a15; --panel:#221e17; --panel2:#2a251c;
+    --line:#3a3325; --line2:#4a4130;
+    --ink:#f2ead8; --muted:#b8ab90; --faint:#8a7d63;
+    --amber:#ffb000; --amber2:#ffcf5c; --amber-dim:#8a6200;
+    --good:#7fc96b; --bad:#e06c5a; --teal:#4fc4b5;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(255,176,0,.09), transparent 60%),
+      radial-gradient(800px 420px at -10% 30%, rgba(79,196,181,.05), transparent 60%),
+      var(--bg);
+    color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 64px}
+  h1{font-size:clamp(26px,5.4vw,40px);line-height:1.12;margin:6px 0 8px;letter-spacing:-.01em}
+  h1 .x{color:var(--amber);font-family:var(--mono);font-weight:700}
+  .lede{color:var(--muted);max-width:62ch;margin:0 0 6px}
+  .lede b{color:var(--ink)}
+  code,.mono{font-family:var(--mono)}
+  .gate{font-family:var(--mono);color:var(--amber);font-weight:700}
+
+  /* progress rail */
+  .rail{display:flex;gap:6px;margin:22px 0 18px;flex-wrap:wrap}
+  .rail button{
+    flex:1 1 0;min-width:0;min-height:52px;padding:8px 6px;border-radius:12px;
+    background:var(--panel);border:1px solid var(--line);color:var(--faint);
+    font-family:var(--sans);font-size:12.5px;font-weight:600;line-height:1.25;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;
+  }
+  .rail button .n{font-family:var(--mono);font-size:15px;font-weight:700}
+  .rail button.done{color:var(--muted);border-color:var(--line2)}
+  .rail button.done .n{color:var(--good)}
+  .rail button.now{color:var(--ink);border-color:var(--amber);background:var(--panel2);box-shadow:0 0 0 1px var(--amber) inset}
+  .rail button.now .n{color:var(--amber)}
+  .rail button:disabled{opacity:.45;cursor:not-allowed}
+  @media(max-width:560px){.rail button{font-size:10.5px;padding:7px 2px}}
+
+  section.step{
+    background:var(--bg2);border:1px solid var(--line);border-radius:18px;
+    padding:22px 20px;margin:0 0 18px;
+  }
+  section.step.locked{opacity:.55}
+  .step-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .step-num{font-family:var(--mono);font-weight:700;color:var(--amber);font-size:14px;
+    border:1px solid var(--amber-dim);border-radius:8px;padding:2px 8px;background:rgba(255,176,0,.08)}
+  h2{font-size:22px;margin:0;letter-spacing:-.01em}
+  .why{color:var(--muted);margin:4px 0 16px;max-width:68ch}
+  .why b{color:var(--ink)}
+  .hidden{display:none !important}
+
+  label.f{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  label.f span{color:var(--faint);font-weight:400}
+  textarea,input[type=text]{
+    width:100%;background:#14110c;border:1px solid var(--line2);border-radius:12px;
+    color:var(--ink);font-family:var(--mono);font-size:15px;padding:12px 14px;line-height:1.5;
+  }
+  textarea{min-height:128px;resize:vertical}
+  textarea:focus,input:focus{outline:2px solid var(--amber);outline-offset:1px;border-color:var(--amber)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .row .sp{flex:1}
+  button.btn{
+    min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line2);
+    background:var(--panel2);color:var(--ink);font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;
+  }
+  button.btn:hover{border-color:var(--amber-dim)}
+  button.btn.primary{background:var(--amber);border-color:var(--amber);color:#1d1500}
+  button.btn.primary:hover{background:var(--amber2)}
+  button.btn:disabled{opacity:.45;cursor:not-allowed}
+  button.btn.small{min-height:38px;padding:7px 13px;font-size:13.5px}
+  .meta{font-family:var(--mono);font-size:12.5px;color:var(--faint)}
+  .warn{border:1px solid #6b4d12;background:rgba(255,176,0,.08);border-radius:12px;
+    padding:10px 14px;color:var(--amber2);font-size:14px;margin-top:12px}
+  .err{border-color:#7a3327;background:rgba(224,108,90,.1);color:#f0a294}
+  .note{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px;color:var(--muted);font-size:14.5px;margin-top:14px}
+  .note b{color:var(--ink)}
+  .verdict{border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px;border:1px solid var(--line)}
+  .verdict.good{border-color:#3f612f;background:rgba(127,201,107,.09)}
+  .verdict.meh{border-color:#6b4d12;background:rgba(255,176,0,.08)}
+  .verdict.bad{border-color:#7a3327;background:rgba(224,108,90,.09)}
+
+  .hexbox{
+    background:#100e09;border:1px solid var(--line);border-radius:12px;padding:14px;
+    font-family:var(--mono);font-size:13.5px;line-height:1.9;word-break:break-all;color:var(--amber2);
+    max-height:190px;overflow:auto;margin-top:8px;
+  }
+  .boxlabel{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-top:18px}
+
+  /* byte-by-byte table */
+  .bytes{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:#14110c}
+  .bytes table{border-collapse:collapse;font-family:var(--mono);font-size:13px;min-width:100%}
+  .bytes th,.bytes td{padding:6px 9px;text-align:center;white-space:nowrap}
+  .bytes th{color:var(--faint);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+  .bytes td{border-bottom:1px solid rgba(58,51,37,.5)}
+  .bytes tr:last-child td{border-bottom:none}
+  .bytes .k{color:var(--teal)} .bytes .c{color:var(--amber2);font-weight:600}
+  .bytes .op{color:var(--faint)}
+
+  /* hamming chart */
+  .chart{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+  .bar-row{
+    display:grid;grid-template-columns:74px 1fr 58px;align-items:center;gap:10px;
+    padding:5px 10px;border-radius:10px;border:1px solid transparent;background:none;
+    color:var(--ink);font-family:var(--mono);font-size:13.5px;cursor:pointer;min-height:40px;text-align:left;width:100%;
+  }
+  .bar-row:hover{background:var(--panel)}
+  .bar-row .len{color:var(--muted)}
+  .bar-track{height:18px;background:#14110c;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--amber-dim),var(--amber));border-radius:5px 0 0 5px;transition:width .5s ease}
+  .bar-row .val{text-align:right;color:var(--muted)}
+  .bar-row.sel{border-color:var(--amber);background:var(--panel2)}
+  .bar-row.sel .len,.bar-row.sel .val{color:var(--amber2);font-weight:700}
+  .bar-row.true .bar-fill{background:linear-gradient(90deg,#4d7a3a,var(--good))}
+  .bar-row.true .len{color:var(--good);font-weight:700}
+  .bar-row.mult .bar-fill{background:repeating-linear-gradient(45deg,var(--amber-dim) 0 6px,#5c4300 6px 12px)}
+  .tag{font-size:10.5px;border:1px solid var(--line2);border-radius:20px;padding:1px 7px;color:var(--muted);margin-left:6px;white-space:nowrap}
+  .tag.g{color:var(--good);border-color:#3f612f}
+  @media(max-width:560px){.bar-row{grid-template-columns:56px 1fr 50px;gap:7px;padding:5px 6px}}
+
+  /* slice grid */
+  .slice{display:grid;gap:4px;margin-top:12px}
+  .slice .cell{
+    font-family:var(--mono);font-size:12px;text-align:center;padding:6px 1px;border-radius:7px;
+    background:#14110c;border:1px solid var(--line);min-width:0;overflow:hidden;
+  }
+  .slice .head{font-size:11px;font-weight:700;padding:7px 1px;border-radius:7px;text-align:center;font-family:var(--mono);color:#161410;overflow:hidden;white-space:nowrap}
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .legend span{font-family:var(--mono);font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+  /* column solver */
+  .coltabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+  .coltabs button{
+    min-height:42px;min-width:48px;padding:8px 12px;border-radius:11px;border:1px solid var(--line2);
+    background:var(--panel);color:var(--muted);font-family:var(--mono);font-size:14px;font-weight:600;cursor:pointer;
+  }
+  .coltabs button.now{border-color:var(--amber);color:var(--ink);background:var(--panel2)}
+  .coltabs button.solved{color:var(--good);border-color:#3f612f}
+  .keyslots{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+  .slot{
+    min-width:44px;height:52px;border-radius:11px;border:1.5px dashed var(--line2);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-family:var(--mono);color:var(--faint);padding:2px 6px;
+  }
+  .slot .ch{font-size:19px;font-weight:700;line-height:1.1}
+  .slot .hx{font-size:10.5px}
+  .slot.filled{border-style:solid;color:var(--ink);background:var(--panel2)}
+  .cand{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .cand button{
+    display:grid;grid-template-columns:34px 86px 92px 1fr;gap:10px;align-items:center;text-align:left;
+    background:#14110c;border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+    color:var(--ink);cursor:pointer;font-family:var(--sans);min-height:52px;width:100%;
+  }
+  .cand button:hover{border-color:var(--amber-dim)}
+  .cand button.sel{border-color:var(--amber);background:var(--panel2);box-shadow:0 0 0 1px var(--amber) inset}
+  .cand .rank{font-family:var(--mono);color:var(--faint);font-size:13px}
+  .cand .kb{font-family:var(--mono);font-size:16px;font-weight:700}
+  .cand .kb small{display:block;font-size:11px;color:var(--faint);font-weight:400}
+  .cand .sc{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .cand .sc b{display:block;color:var(--amber2);font-size:15px}
+  .cand .prev{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:560px){
+    .cand button{grid-template-columns:26px 70px 74px 1fr;gap:7px;padding:10px}
+    .cand .prev{font-size:12px}
+  }
+  .explorer{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+  .explorer h3{margin:0 0 4px;font-size:16px}
+  .explorer p{color:var(--muted);font-size:14px;margin:0 0 12px}
+  input[type=range]{width:100%;accent-color:var(--amber);height:36px}
+  .exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:8px}
+  .stat{background:#14110c;border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+  .stat .l{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint)}
+  .stat .v{font-family:var(--mono);font-size:19px;font-weight:700;margin-top:2px}
+  .previewline{font-family:var(--mono);font-size:14px;background:#100e09;border:1px solid var(--line);
+    border-radius:11px;padding:11px 13px;margin-top:10px;word-break:break-all;line-height:1.7;color:var(--muted)}
+  .previewline b{color:var(--amber2);font-weight:600}
+
+  /* frequency mini chart */
+  .freq{margin-top:14px}
+  .freq .frow{display:grid;grid-template-columns:22px 1fr 1fr;gap:8px;align-items:center;font-family:var(--mono);font-size:12px;margin:3px 0}
+  .freq .ftrack{height:11px;background:#14110c;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+  .freq .ffill{height:100%}
+  .freq .exp{background:#5a4f38}.freq .got{background:var(--amber)}
+  .freq .flab{color:var(--muted);text-align:center;font-weight:700}
+  .freq-key{font-size:12px;color:var(--faint);font-family:var(--mono);margin-top:6px}
+  .freq-key .sw{vertical-align:-1px;margin:0 4px 0 10px}
+  .freq-key .sw:first-child{margin-left:0}
+
+  .recovered{
+    background:#100e09;border:1px solid var(--line2);border-radius:14px;padding:18px;
+    font-size:17px;line-height:1.65;white-space:pre-wrap;word-break:break-word;margin-top:10px;
+  }
+  .recovered .wrong{background:rgba(224,108,90,.28);border-radius:3px;padding:0 1px}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  @media(max-width:560px){.compare{grid-template-columns:1fr}}
+  .compare .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .compare .l{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint)}
+  .compare .big{font-family:var(--mono);font-size:clamp(20px,5vw,28px);font-weight:700;word-break:break-all;margin-top:4px}
+  details{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 16px}
+  summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+  details p{color:var(--muted);font-size:14.5px}
+  details p b{color:var(--ink)}
+  footer{color:var(--faint);font-size:13.5px;margin-top:26px;max-width:66ch}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--amber);color:#1d1500;font-weight:700;padding:11px 20px;border-radius:30px;
+    opacity:0;pointer-events:none;transition:opacity .25s;font-size:14.5px;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  .toast.show{opacity:1}
+  @media(prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Crack a repeating-key Exclusive OR (<span class="x">XOR</span>) cipher, by hand-ish</h1>
+  <p class="lede">XOR is the gate that outputs 1 only when its inputs differ — and XORing a message with a repeating key is one of the oldest ciphers there is. It is also <b>breakable with nothing but counting</b>. Set one up below, then pretend you never saw the key and walk the five moves an attacker makes. Predict first, reveal second.</p>
+
+  <nav class="rail" id="rail" aria-label="Steps"></nav>
+
+  <!-- STEP 1 -->
+  <section class="step" id="step1">
+    <div class="step-head"><span class="step-num">STEP 1</span><h2>Commit the crime</h2></div>
+    <p class="why">Write a message and pick a key. The key repeats endlessly — <code>CRUMBCRUMBCRUMB…</code> — and each message byte is XORed with the key byte sitting above it. Same operation decrypts: XOR twice with the same byte and you are back where you started, because <span class="gate">x ⊕ k ⊕ k = x</span>. Longer messages crack more reliably; English prose works best, since the attack later bets on what English looks like.</p>
+
+    <div id="setupFields">
+      <label class="f" for="msg">Message <span>— a few sentences of ordinary English is ideal</span></label>
+      <textarea id="msg" spellcheck="false" placeholder="Type a message, or load the sample…"></textarea>
+      <label class="f" for="key">Key <span>— a word works; shorter keys repeat more and leak more</span></label>
+      <input type="text" id="key" spellcheck="false" autocomplete="off" placeholder="e.g. CRUMB" maxlength="24">
+      <div class="row">
+        <button class="btn" id="sampleBtn" type="button">Load the sample</button>
+        <span class="meta" id="counts"></span>
+        <span class="sp"></span>
+        <button class="btn primary" id="encryptBtn" type="button">Encrypt it →</button>
+      </div>
+      <div id="step1msg"></div>
+    </div>
+
+    <div id="cipherOut" class="hidden">
+      <div class="boxlabel">Byte by byte — first <span id="shownBytes"></span> bytes</div>
+      <div class="bytes"><table id="byteTable" aria-label="Byte by byte encryption"></table></div>
+      <div class="boxlabel">Ciphertext, in hexadecimal <span id="cipherMeta"></span></div>
+      <div class="hexbox" id="cipherHex"></div>
+      <div class="row">
+        <button class="btn small" id="copyHexBtn" type="button">Copy hex</button>
+        <button class="btn small" id="hideBtn" type="button">Hide message &amp; key — hand it to a friend</button>
+        <span class="sp"></span>
+        <button class="btn primary" id="toStep2" type="button">Now forget the key →</button>
+      </div>
+      <p class="meta" id="hiddenNote" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step locked" id="step2">
+    <div class="step-head"><span class="step-num">STEP 2</span><h2>Find the key length</h2></div>
+    <p class="why">You have the ciphertext and nothing else. First question: <b>how long is the key?</b> The tool is <b>Hamming distance</b> — count the bits that differ between two chunks of bytes. Chop the ciphertext into blocks of a candidate length and compare neighbouring blocks. At the wrong length, key bytes land misaligned and the blocks look random: about <b>4 bits in 8</b> differ. At the true length, the same key byte encrypts both blocks, so it cancels out — <span class="gate">(a⊕k) ⊕ (b⊕k) = a⊕b</span> — and you are comparing English to English, which agrees far more. <b>Lower is the tell.</b></p>
+    <p class="why" id="step2prompt"><b>Your move:</b> tap the length you think the key is. Multiples of the true length also dip — see if you can spot the family.</p>
+    <div class="chart" id="hammingChart"></div>
+    <div class="row">
+      <span class="meta" id="pickMeta">No pick yet.</span>
+      <span class="sp"></span>
+      <button class="btn primary" id="lockPickBtn" type="button" disabled>Lock in my pick</button>
+    </div>
+    <div id="step2verdict"></div>
+    <div class="row hidden" id="step2next">
+      <span class="meta" id="step2nextMeta"></span>
+      <span class="sp"></span>
+      <button class="btn primary" id="toStep3" type="button">Slice it into columns →</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step locked" id="step3">
+    <div class="step-head"><span class="step-num">STEP 3</span><h2>Slice into columns</h2></div>
+    <p class="why" id="step3why"></p>
+    <div id="sliceWrap"></div>
+    <div class="legend" id="sliceLegend"></div>
+    <div class="row">
+      <span class="sp"></span>
+      <button class="btn primary" id="toStep4" type="button">Attack each column →</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="step locked" id="step4">
+    <div class="step-head"><span class="step-num">STEP 4</span><h2>Solve each column by frequency</h2></div>
+    <p class="why">A column is a <b>single-byte XOR cipher</b>: one unknown byte, only 256 possibilities. Try every one, decrypt the column, and score how English the result looks with a <b>chi-squared (χ²) test</b> — for each character, compare how often it appears against how often English (spaces included; space is the most common character of all) says it should. <b>Lower χ² means closer to English.</b> Gibberish scores in the hundreds; real English usually lands under a hundred, often far under.</p>
+
+    <div class="boxlabel">Key so far</div>
+    <div class="keyslots" id="keySlots"></div>
+
+    <div class="boxlabel" style="margin-top:16px">Column</div>
+    <div class="coltabs" id="colTabs"></div>
+    <div id="colBody"></div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="step locked" id="step5">
+    <div class="step-head"><span class="step-num">STEP 5</span><h2>Decrypt and check</h2></div>
+    <p class="why">You assembled a key from pure statistics — nobody told you a single byte of it. Run it backwards over the whole ciphertext and see what falls out.</p>
+    <div id="step5body"></div>
+  </section>
+
+  <details>
+    <summary>Why this works — and when it doesn’t</summary>
+    <p><b>The repetition is the wound.</b> A key as long as the message, used once (a one-time pad), is unbreakable in principle: every possible plaintext is equally likely. Repeating a short key means the same key byte touches many message bytes, and English is lumpy — <b>e</b> and space tower over <b>z</b> and <b>q</b> — so the lumpiness shows through the XOR and points at the key byte.</p>
+    <p><b>Short messages fight back.</b> Each column needs enough bytes for its letter frequencies to look like English. As a rule of thumb, want at least 30–50 bytes per key byte. A 40-character message under a 10-byte key gives 4-byte columns, and χ² is basically guessing. Try it above and watch the scores bunch together.</p>
+    <p><b>Multiples of the true length also “work.”</b> If the key is 5 bytes, length 10 slices into columns that are still single-key-byte — you just recover <code>CRUMBCRUMB</code>. The smallest length in the dipping family is the real one.</p>
+    <p><b>On a breadboard?</b> The XOR itself is one 74LS86 chip per byte lane — trivial. The expensive part is the bookkeeping: counters to step through lengths, columns, and all 256 candidates, memory for the ciphertext and histograms, and a scoring table. That is the honest shape of cryptanalysis: the gate does the crime, the counters do the detective work.</p>
+  </details>
+
+  <footer>Everything runs on this page, in your browser — your message and key never leave the device. Built as a companion to the crumbs… breadboard simulator’s XOR challenge.</footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var enc = new TextEncoder(), dec = new TextDecoder("utf-8",{fatal:false});
+
+  var SAMPLE_MSG = "The old radio on the workbench hummed whenever the rain came in from the west, and nobody in the house could explain why. Mara kept a notebook beside it, writing down every strange signal, every burst of static that sounded almost like a voice. One October evening the static resolved into numbers, slow and deliberate, repeating the same pattern again and again. She copied them onto graph paper, grouped them into columns, and stared until the columns began to look like a lock with a very simple key. By midnight she had it. The message was not a warning or a treasure map. It was a grocery list from nineteen sixty two, sent by a ham operator who simply liked the sound of his own cipher. Mara laughed, made tea, and wrote the key on the last page of the notebook, underlining it twice.";
+  var SAMPLE_KEY = "CRUMB";
+
+  var COL_COLORS = ["#ffb000","#4fc4b5","#e06c5a","#9b8cf2","#7fc96b","#5aa7e0","#e08ac0","#c9d66b",
+                    "#f28c4b","#6bd6c9","#d66b6b","#b8a2e8","#8fd66b","#6bb8d6","#e8a2c8","#d6c96b"];
+
+  // English character frequencies, space included (roughly, per character of prose).
+  var FREQ = {" ":0.182,"e":0.102,"t":0.075,"a":0.065,"o":0.062,"i":0.057,"n":0.057,"s":0.053,
+              "h":0.049,"r":0.049,"d":0.035,"l":0.033,"u":0.023,"c":0.022,"m":0.020,"w":0.017,
+              "f":0.016,"g":0.016,"y":0.014,"p":0.013,"b":0.012,"v":0.008,"k":0.006,"j":0.0015,
+              "x":0.0015,"q":0.001,"z":0.0007};
+
+  var state = {
+    msgBytes:null, keyBytes:null, cipher:null,
+    maxLen:16, hamming:[], pick:null, pickLocked:false,
+    chosenLen:null, columns:[], solved:[], currentCol:0,
+    colState:{}, unlocked:1, setupHidden:false
+  };
+
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function hex2(b){ return ("0"+b.toString(16)).slice(-2); }
+  function isPrint(b){ return b>=32 && b<127; }
+  function byteChar(b){ return b===32 ? "␣" : (isPrint(b) ? String.fromCharCode(b) : "·"); }
+  function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("show");
+    setTimeout(function(){ el.classList.remove("show"); },1800); }
+  function copyText(t,label){
+    function done(){ toast(label||"Copied"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(done,function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy failed — select it manually"); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  /* ---------- rail ---------- */
+  var STEP_NAMES = ["Encrypt","Key length","Columns","Solve bytes","Decrypt"];
+  function renderRail(){
+    var rail=$("rail"); rail.innerHTML="";
+    STEP_NAMES.forEach(function(name,i){
+      var n=i+1, b=document.createElement("button");
+      b.type="button";
+      b.innerHTML='<span class="n">'+(n<state.unlocked?"✓":n)+'</span>'+esc(name);
+      if(n===state.unlocked) b.className="now";
+      else if(n<state.unlocked) b.className="done";
+      b.disabled = n>state.unlocked;
+      b.addEventListener("click",function(){ goStep(n); });
+      rail.appendChild(b);
+    });
+    for(var s=1;s<=5;s++){
+      $("step"+s).classList.toggle("locked", s>state.unlocked);
+    }
+  }
+  function goStep(n){
+    if(n>state.unlocked) state.unlocked=n;
+    renderRail();
+    $("step"+n).scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  /* ---------- step 1 ---------- */
+  function updateCounts(){
+    var m=$("msg").value, k=$("key").value;
+    var mb=enc.encode(m).length, kb=enc.encode(k).length;
+    $("counts").textContent = mb+" message bytes · "+kb+" key byte"+(kb===1?"":"s")+
+      (kb>0&&mb>0 ? " · "+(mb/kb).toFixed(1)+" bytes per key byte" : "");
+  }
+  $("msg").addEventListener("input",updateCounts);
+  $("key").addEventListener("input",updateCounts);
+  $("sampleBtn").addEventListener("click",function(){
+    $("msg").value=SAMPLE_MSG; $("key").value=SAMPLE_KEY; updateCounts();
+    $("step1msg").innerHTML="";
+  });
+
+  $("encryptBtn").addEventListener("click",function(){
+    var msg=$("msg").value, key=$("key").value;
+    var box=$("step1msg");
+    if(!key){ box.innerHTML='<div class="warn err">The key is empty — XORing with nothing is just sending the message in the clear. Pick a word.</div>'; return; }
+    if(msg.trim().length<20){ box.innerHTML='<div class="warn err">That message is too short to crack by statistics. Give it at least a sentence or two — or load the sample.</div>'; return; }
+    box.innerHTML="";
+    state.msgBytes=enc.encode(msg);
+    state.keyBytes=enc.encode(key);
+    state.cipher=new Uint8Array(state.msgBytes.length);
+    for(var i=0;i<state.msgBytes.length;i++)
+      state.cipher[i]=state.msgBytes[i]^state.keyBytes[i%state.keyBytes.length];
+
+    // reset downstream
+    state.pick=null; state.pickLocked=false; state.chosenLen=null;
+    state.columns=[]; state.solved=[]; state.colState={}; state.currentCol=0;
+    state.setupHidden=false; $("setupFields").classList.remove("hidden");
+    $("hiddenNote").textContent="";
+    $("step2verdict").innerHTML=""; $("step2next").classList.add("hidden");
+    $("lockPickBtn").disabled=true; $("lockPickBtn").classList.remove("hidden");
+    $("pickMeta").textContent="No pick yet.";
+    $("sliceWrap").innerHTML=""; $("sliceLegend").innerHTML="";
+    $("colBody").innerHTML=""; $("step5body").innerHTML="";
+    state.unlocked=1; renderRail();
+
+    renderByteTable(); renderCipher();
+    $("cipherOut").classList.remove("hidden");
+    var perKey = state.msgBytes.length/state.keyBytes.length;
+    if(perKey<25){
+      box.innerHTML='<div class="warn">Heads-up: only '+perKey.toFixed(1)+' message bytes per key byte. The columns will be thin and the frequency scores may point at the wrong byte — which is itself worth seeing. A longer message or shorter key cracks cleaner.</div>';
+    }
+    computeHamming(); renderHamming();
+    $("cipherOut").scrollIntoView({behavior:"smooth",block:"nearest"});
+  });
+
+  function renderByteTable(){
+    var n=Math.min(window.innerWidth<560?8:18,state.msgBytes.length);
+    $("shownBytes").textContent=n;
+    var head="<tr><th>pos</th>", r1="<tr><td class='op'>msg</td>", r2="<tr><td class='op'>key</td>", r3="<tr><td class='op'>⊕ =</td>";
+    for(var i=0;i<n;i++){
+      var kb=state.keyBytes[i%state.keyBytes.length];
+      head+="<th>"+i+"</th>";
+      r1+="<td>"+esc(byteChar(state.msgBytes[i]))+"<br><span class='op'>"+hex2(state.msgBytes[i])+"</span></td>";
+      r2+="<td class='k'>"+esc(byteChar(kb))+"<br>"+hex2(kb)+"</td>";
+      r3+="<td class='c'>"+hex2(state.cipher[i])+"</td>";
+    }
+    $("byteTable").innerHTML=head+"</tr>"+r1+"</tr>"+r2+"</tr>"+r3+"</tr>";
+  }
+  function cipherHexStr(){
+    var parts=[]; for(var i=0;i<state.cipher.length;i++) parts.push(hex2(state.cipher[i]));
+    return parts.join(" ");
+  }
+  function renderCipher(){
+    $("cipherHex").textContent=cipherHexStr();
+    $("cipherMeta").textContent="· "+state.cipher.length+" bytes";
+  }
+  $("copyHexBtn").addEventListener("click",function(){ copyText(cipherHexStr(),"Ciphertext hex copied"); });
+  $("hideBtn").addEventListener("click",function(){
+    state.setupHidden=true;
+    $("setupFields").classList.add("hidden");
+    $("step1msg").innerHTML="";
+    $("hiddenNote").innerHTML='Setup hidden. Hand it over — the cracker starts at Step 2 with only the hex above. '+
+      '<button class="btn small" id="showSetupBtn" type="button" style="margin-left:6px">Show setup</button>';
+    $("showSetupBtn").addEventListener("click",function(){
+      state.setupHidden=false; $("setupFields").classList.remove("hidden"); $("hiddenNote").textContent="";
+    });
+    goStep(2);
+  });
+  $("toStep2").addEventListener("click",function(){ goStep(2); });
+
+  /* ---------- step 2: hamming ---------- */
+  function hammingDist(a,b){
+    var d=0; for(var i=0;i<a.length;i++){ var x=a[i]^b[i]; while(x){ d+=x&1; x>>=1; } } return d;
+  }
+  function computeHamming(){
+    var ct=state.cipher;
+    state.maxLen=Math.max(4,Math.min(16,Math.floor(ct.length/8)));
+    state.hamming=[];
+    for(var L=1;L<=state.maxLen;L++){
+      var blocks=[];
+      for(var i=0;i+L<=ct.length;i+=L) blocks.push(ct.slice(i,i+L));
+      var sum=0,pairs=0;
+      for(var j=0;j+1<blocks.length;j++){ sum+=hammingDist(blocks[j],blocks[j+1])/L; pairs++; }
+      state.hamming.push({len:L,val:pairs?sum/pairs:0});
+    }
+  }
+  function renderHamming(){
+    var chart=$("hammingChart"); chart.innerHTML="";
+    var vals=state.hamming.map(function(h){return h.val;});
+    var min=Math.min.apply(null,vals), max=Math.max.apply(null,vals);
+    var trueLen=state.keyBytes.length;
+    state.hamming.forEach(function(h){
+      var row=document.createElement("button");
+      row.type="button"; row.className="bar-row";
+      if(state.pick===h.len) row.classList.add("sel");
+      var tags="";
+      if(state.pickLocked){
+        if(h.len===trueLen){ row.classList.add("true"); tags='<span class="tag g">true length</span>'; }
+        else if(h.len%trueLen===0){ row.classList.add("mult"); tags='<span class="tag">multiple</span>'; }
+        if(state.pick===h.len) tags+='<span class="tag">your pick</span>';
+      }
+      var pct = max>min ? 18+82*(h.val-min)/(max-min) : 60;
+      row.innerHTML='<span class="len">'+h.len+' byte'+(h.len===1?"":"s")+'</span>'+
+        '<span class="bar-track"><span class="bar-fill" style="display:block;width:'+pct+'%"></span></span>'+
+        '<span class="val">'+h.val.toFixed(3)+'</span>'+(tags?'<span style="grid-column:2">'+tags+'</span>':"");
+      row.setAttribute("aria-label","Candidate key length "+h.len+", normalized Hamming distance "+h.val.toFixed(3));
+      row.addEventListener("click",function(){
+        if(state.pickLocked) return;
+        state.pick=h.len;
+        $("pickMeta").textContent="Your pick: "+h.len+" byte"+(h.len===1?"":"s")+" ("+h.val.toFixed(3)+" bits differ per byte).";
+        $("lockPickBtn").disabled=false;
+        renderHamming();
+      });
+      chart.appendChild(row);
+    });
+  }
+  $("lockPickBtn").addEventListener("click",function(){
+    if(!state.pick) return;
+    state.pickLocked=true;
+    state.chosenLen=state.pick;
+    renderHamming();
+    $("lockPickBtn").classList.add("hidden");
+    var trueLen=state.keyBytes.length;
+    var best=state.hamming.slice().sort(function(a,b){return a.val-b.val;})[0];
+    var v=$("step2verdict"), html="";
+    if(state.pick===trueLen){
+      html='<div class="verdict good"><b>Dead on.</b> Length '+trueLen+' dips lowest because the key cancels and English compares against English. Notice the whole family ('+
+        multiplesText(trueLen)+') dips, the multiples just less — they are the same alignment wearing a longer coat. The smallest length in the family is the real key.</div>';
+    } else if(state.pick%trueLen===0){
+      html='<div class="verdict meh"><b>Close — that is a multiple of the true length ('+trueLen+').</b> Length '+state.pick+' still aligns key bytes with themselves, so it will crack fine; you will just recover the key repeated '+(state.pick/trueLen)+' times. The smallest length in the dipping family ('+multiplesText(trueLen)+') is the real one.</div>';
+    } else {
+      html='<div class="verdict bad"><b>Not this time.</b> The true length is '+trueLen+' — see how it and its multiples ('+multiplesText(trueLen)+
+        ') dip below the pack, while length '+state.pick+' sits up with the random-looking lengths near 3–4. You can still push on with '+state.pick+' and watch it fail in Step 4, or switch to a length that dips.</div>';
+    }
+    if(best.len!==trueLen){
+      html+='<div class="note">Honest footnote: on this ciphertext the single lowest bar is length '+best.len+', not '+trueLen+
+        '. Statistics on short texts wobble — that is why real cryptanalysts check the top few candidates, not just the winner.</div>';
+    }
+    v.innerHTML=html;
+    // allow switching length after reveal
+    var switchHtml='<div class="row" style="margin-top:10px"><span class="meta">Continue with length:</span>';
+    var seen={};
+    [state.pick,trueLen,best.len].forEach(function(L){
+      if(seen[L]) return; seen[L]=1;
+      switchHtml+='<button class="btn small lenChoice" data-len="'+L+'" type="button">'+L+(L===trueLen?" (true)":L===best.len?" (lowest bar)":" (your pick)")+'</button>';
+    });
+    switchHtml+='</div>';
+    v.innerHTML+=switchHtml;
+    Array.prototype.forEach.call(v.querySelectorAll(".lenChoice"),function(b){
+      b.addEventListener("click",function(){
+        state.chosenLen=parseInt(b.getAttribute("data-len"),10);
+        updateStep2Next(); buildColumns();
+        toast("Continuing with key length "+state.chosenLen);
+      });
+    });
+    updateStep2Next();
+    buildColumns();
+    $("step2next").classList.remove("hidden");
+  });
+  function multiplesText(t){
+    var out=[]; for(var m=t;m<=state.maxLen;m+=t) out.push(m);
+    return out.join(", ");
+  }
+  function updateStep2Next(){
+    $("step2nextMeta").textContent="Slicing into "+state.chosenLen+" column"+(state.chosenLen===1?"":"s")+".";
+  }
+  $("toStep3").addEventListener("click",function(){ goStep(3); });
+
+  /* ---------- step 3: columns ---------- */
+  function buildColumns(){
+    var L=state.chosenLen; if(!L) return;
+    state.columns=[];
+    for(var c=0;c<L;c++){
+      var col=[];
+      for(var i=c;i<state.cipher.length;i+=L) col.push(state.cipher[i]);
+      state.columns.push(col);
+    }
+    state.solved=new Array(L).fill(null);
+    state.colState={}; state.currentCol=0;
+    $("step3why").innerHTML="Key length <b>"+L+"</b> means the ciphertext is really <b>"+L+" independent single-byte ciphers</b> interleaved. "+
+      "Every byte in column 0 was XORed with key byte 0, every byte in column 1 with key byte 1, and so on. "+
+      "Un-interleave them and each column can be attacked alone — no column knows or cares what the others do.";
+    renderSlice(); renderColTabs(); renderKeySlots(); renderColumn();
+  }
+  function renderSlice(){
+    var L=state.chosenLen, ct=state.cipher;
+    var rows=Math.min(14,Math.ceil(ct.length/L));
+    var html='<div class="slice" style="grid-template-columns:repeat('+L+',minmax(0,1fr))">';
+    for(var c=0;c<L;c++)
+      html+='<div class="head" style="background:'+COL_COLORS[c%COL_COLORS.length]+'">K'+c+'</div>';
+    for(var r=0;r<rows;r++){
+      for(var c2=0;c2<L;c2++){
+        var idx=r*L+c2;
+        if(idx<ct.length)
+          html+='<div class="cell" style="border-color:'+COL_COLORS[c2%COL_COLORS.length]+'55;color:'+COL_COLORS[c2%COL_COLORS.length]+'">'+hex2(ct[idx])+'</div>';
+        else html+='<div class="cell" style="opacity:.25">··</div>';
+      }
+    }
+    html+='</div>';
+    if(Math.ceil(ct.length/L)>rows)
+      html+='<p class="meta" style="margin-top:8px">…and '+(Math.ceil(ct.length/L)-rows)+' more rows below, same pattern.</p>';
+    $("sliceWrap").innerHTML=html;
+    var leg="";
+    for(var c3=0;c3<L;c3++)
+      leg+='<span><span class="sw" style="background:'+COL_COLORS[c3%COL_COLORS.length]+'"></span>Column '+c3+' · '+state.columns[c3].length+' bytes · key byte '+c3+'</span>';
+    $("sliceLegend").innerHTML=leg;
+  }
+  $("toStep4").addEventListener("click",function(){ goStep(4); });
+
+  /* ---------- step 4: solve columns ---------- */
+  function chiSquared(bytes){
+    var n=bytes.length, counts={}, penalty=0;
+    for(var i=0;i<n;i++){
+      var ch=String.fromCharCode(bytes[i]).toLowerCase();
+      if(FREQ.hasOwnProperty(ch)) counts[ch]=(counts[ch]||0)+1;
+      else if(isPrint(bytes[i])) penalty+=2;       // punctuation/digits: plausible, mild cost
+      else penalty+=20;                            // control/non-ASCII: English prose says no
+    }
+    var chi=0;
+    for(var c in FREQ){
+      var expected=n*FREQ[c], observed=counts[c]||0;
+      chi+=(observed-expected)*(observed-expected)/expected;
+    }
+    return chi+penalty;
+  }
+  function decryptColumn(col,keyByte){
+    return col.map(function(b){ return b^keyByte; });
+  }
+  function rankColumn(col){
+    var ranked=[];
+    for(var k=0;k<256;k++) ranked.push({key:k,score:chiSquared(decryptColumn(col,k))});
+    ranked.sort(function(a,b){return a.score-b.score;});
+    ranked.forEach(function(r,i){ r.rank=i+1; });
+    return ranked;
+  }
+  function previewText(bytes,max){
+    var s="";
+    for(var i=0;i<Math.min(bytes.length,max||46);i++) s+=byteChar(bytes[i]);
+    if(bytes.length>(max||46)) s+="…";
+    return s;
+  }
+  function colState(c){
+    if(!state.colState[c]) state.colState[c]={revealed:false,guess:null,selected:null,explore:0};
+    return state.colState[c];
+  }
+  function renderKeySlots(){
+    var wrap=$("keySlots"); wrap.innerHTML="";
+    if(!state.chosenLen){ wrap.innerHTML='<span class="meta">Pick a key length in Step 2 first.</span>'; return; }
+    for(var c=0;c<state.chosenLen;c++){
+      var s=document.createElement("div"); s.className="slot";
+      var v=state.solved[c];
+      if(v!==null && v!==undefined){
+        s.classList.add("filled");
+        s.style.borderColor=COL_COLORS[c%COL_COLORS.length];
+        s.innerHTML='<span class="ch">'+esc(byteChar(v))+'</span><span class="hx">0x'+hex2(v)+'</span>';
+      } else {
+        s.innerHTML='<span class="ch">?</span><span class="hx">K'+c+'</span>';
+      }
+      wrap.appendChild(s);
+    }
+    var done=state.solved.filter(function(v){return v!==null&&v!==undefined;}).length;
+    var lab=document.createElement("span"); lab.className="meta";
+    lab.textContent=done+" of "+state.chosenLen+" key bytes confirmed";
+    wrap.appendChild(lab);
+  }
+  function renderColTabs(){
+    var wrap=$("colTabs"); wrap.innerHTML="";
+    if(!state.chosenLen) return;
+    for(var c=0;c<state.chosenLen;c++){
+      (function(c){
+        var b=document.createElement("button"); b.type="button";
+        var solved=state.solved[c]!==null&&state.solved[c]!==undefined;
+        b.textContent="K"+c+(solved?" = "+byteChar(state.solved[c]):"");
+        if(c===state.currentCol) b.className="now";
+        else if(solved) b.className="solved";
+        b.style.borderTop="3px solid "+COL_COLORS[c%COL_COLORS.length];
+        b.addEventListener("click",function(){ state.currentCol=c; renderColTabs(); renderColumn(); });
+        wrap.appendChild(b);
+      })(c);
+    }
+  }
+
+  function renderColumn(){
+    var body=$("colBody");
+    if(!state.chosenLen){ body.innerHTML='<p class="why">Nothing to solve yet — finish Step 2.</p>'; return; }
+    var c=state.currentCol, col=state.columns[c], cs=colState(c);
+    var color=COL_COLORS[c%COL_COLORS.length];
+    // most frequent cipher byte in column
+    var counts={}; col.forEach(function(b){ counts[b]=(counts[b]||0)+1; });
+    var mostCommon=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];})[0]|0;
+    var spaceGuess=mostCommon^32;
+
+    var html='<p class="why" style="margin-bottom:10px">Column <b style="color:'+color+'">K'+c+'</b> holds <b>'+col.length+' bytes</b>, all XORed with the same unknown key byte. '+
+      'Its most common ciphertext byte is <code>0x'+hex2(mostCommon)+'</code>, appearing '+counts[mostCommon]+' times.</p>';
+
+    if(!cs.revealed){
+      html+='<div class="note" style="margin-top:0"><b>Predict first.</b> In English prose the most common character is usually the space. '+
+        'If <code>0x'+hex2(mostCommon)+'</code> is really an encrypted space, the key byte is <code>0x'+hex2(mostCommon)+' ⊕ 0x20 = 0x'+hex2(spaceGuess)+'</code> ('+esc(byteChar(spaceGuess))+'). '+
+        'Lock that guess in, then see where the full 256-candidate ranking puts it.</div>'+
+        '<div class="row"><button class="btn primary" id="guessBtn" type="button">Guess: it’s a space → key byte '+esc(byteChar(spaceGuess))+'</button>'+
+        '<button class="btn" id="skipGuessBtn" type="button">Skip the guess, show the ranking</button></div>';
+      body.innerHTML=html;
+      $("guessBtn").addEventListener("click",function(){ cs.guess=spaceGuess; cs.revealed=true; renderColumn(); });
+      $("skipGuessBtn").addEventListener("click",function(){ cs.revealed=true; renderColumn(); });
+      return;
+    }
+
+    var ranked=rankColumn(col);
+    var rankOf={}; ranked.forEach(function(r){ rankOf[r.key]=r; });
+    if(cs.selected===null) cs.selected=ranked[0].key;
+    if(!cs.exploreInit){ cs.explore=cs.selected; cs.exploreInit=true; }
+
+    if(cs.guess!==null && cs.guess!==undefined){
+      var gr=rankOf[cs.guess];
+      html+='<div class="verdict '+(gr.rank===1?"good":gr.rank<=5?"meh":"bad")+'" style="margin:0 0 14px">'+
+        (gr.rank===1
+          ? '<b>Your space guess nailed it</b> — key byte '+esc(byteChar(cs.guess))+' ranks #1 of 256 (χ² '+gr.score.toFixed(1)+'). The most common byte really was a space.'
+          : '<b>Your space guess ranked #'+gr.rank+' of 256</b> (χ² '+gr.score.toFixed(1)+'). '+
+            (gr.rank<=5?'Close — the most common byte was probably a space or an <b>e</b>.':'The most common byte in this column was not a space this time. Small columns lie like that.'))+
+        '</div>';
+    }
+
+    html+='<div class="boxlabel" style="margin-top:0">Top 5 of 256 candidates — tap one to pick it</div><div class="cand" id="candList">';
+    ranked.slice(0,5).forEach(function(r){
+      var plain=decryptColumn(col,r.key);
+      html+='<button type="button" data-key="'+r.key+'" class="'+(cs.selected===r.key?"sel":"")+'">'+
+        '<span class="rank">#'+r.rank+'</span>'+
+        '<span class="kb">'+esc(byteChar(r.key))+'<small>0x'+hex2(r.key)+' · byte '+r.key+'</small></span>'+
+        '<span class="sc"><b>χ² '+r.score.toFixed(1)+'</b>'+(r.rank===1?"best fit":"")+'</span>'+
+        '<span class="prev">'+esc(previewText(plain))+'</span></button>';
+    });
+    html+='</div>';
+    var gap=ranked[1].score-ranked[0].score;
+    html+='<p class="meta" style="margin-top:10px">'+
+      (gap>60 ? 'The winner leads #2 by '+gap.toFixed(0)+' points — a rout. This column is solved.'
+       : gap>15 ? 'The winner leads #2 by '+gap.toFixed(0)+' points — a solid margin.'
+       : 'The top scores are bunched within '+gap.toFixed(0)+' points — this column is thin, so treat the winner as a strong hint, not proof.')+
+      ' Previews show every '+state.chosenLen+(state.chosenLen===1?"st":state.chosenLen===2?"nd":state.chosenLen===3?"rd":"th")+' character of the message, so they read like a word with the vowels’ cousins missing — that is expected.</p>';
+
+    // explorer
+    var exp=rankOf[cs.explore];
+    html+='<div class="explorer"><h3>Try any byte yourself</h3>'+
+      '<p>Drag through all 256 possible key bytes and watch the score and the decrypted column change. English snaps into focus at the right byte; everywhere else is static.</p>'+
+      '<input type="range" id="exploreRange" min="0" max="255" step="1" value="'+cs.explore+'" aria-label="Key byte to try">'+
+      '<div class="exp-grid">'+
+        '<div class="stat"><div class="l">Key byte</div><div class="v" id="expKey"></div></div>'+
+        '<div class="stat"><div class="l">χ² score</div><div class="v" id="expScore"></div></div>'+
+        '<div class="stat"><div class="l">Rank of 256</div><div class="v" id="expRank"></div></div>'+
+      '</div>'+
+      '<div class="previewline" id="expPreview"></div>'+
+      '<div class="freq" id="freqChart"></div>'+
+      '<div class="row"><button class="btn small" id="pickExploreBtn" type="button">Pick this byte</button>'+
+      '<button class="btn small" id="jumpBestBtn" type="button">Jump to best (χ² winner)</button></div></div>';
+
+    var allDone=state.solved.every(function(v){return v!==null&&v!==undefined;});
+    html+='<div class="row"><span class="meta">Selected for K'+c+': <b style="color:var(--amber2)">'+esc(byteChar(cs.selected))+'</b> (0x'+hex2(cs.selected)+')</span><span class="sp"></span>'+
+      '<button class="btn primary" id="confirmColBtn" type="button">'+(state.solved[c]!==null&&state.solved[c]!==undefined?"Update":"Confirm")+' key byte K'+c+' →</button></div>';
+    if(allDone)
+      html+='<div class="row"><span class="sp"></span><button class="btn primary" id="toStep5b" type="button">All bytes in — decrypt it →</button></div>';
+
+    body.innerHTML=html;
+
+    Array.prototype.forEach.call(body.querySelectorAll("#candList button"),function(b){
+      b.addEventListener("click",function(){
+        cs.selected=parseInt(b.getAttribute("data-key"),10);
+        cs.explore=cs.selected;
+        renderColumn();
+      });
+    });
+    var range=$("exploreRange");
+    function paintExplore(){
+      var k=cs.explore, r=rankOf[k], plain=decryptColumn(col,k);
+      $("expKey").textContent=byteChar(k)+"  0x"+hex2(k);
+      $("expScore").textContent=r.score.toFixed(1);
+      $("expRank").textContent="#"+r.rank;
+      $("expPreview").innerHTML="<b>Column reads:</b> "+esc(previewText(plain,90));
+      paintFreq(plain);
+    }
+    range.addEventListener("input",function(){ cs.explore=parseInt(range.value,10); paintExplore(); });
+    paintExplore();
+    $("pickExploreBtn").addEventListener("click",function(){ cs.selected=cs.explore; renderColumn(); });
+    $("jumpBestBtn").addEventListener("click",function(){ cs.explore=ranked[0].key; range.value=cs.explore; paintExplore(); });
+    $("confirmColBtn").addEventListener("click",function(){
+      state.solved[c]=cs.selected;
+      renderKeySlots(); renderColTabs();
+      var next=-1;
+      for(var i=0;i<state.chosenLen;i++){ var j=(c+1+i)%state.chosenLen;
+        if(state.solved[j]===null||state.solved[j]===undefined){ next=j; break; } }
+      if(next>=0){ state.currentCol=next; renderColTabs(); renderColumn();
+        $("step4").scrollIntoView({behavior:"smooth",block:"start"}); }
+      else { renderColumn(); renderStep5(); goStep(5); }
+    });
+    var b5=$("toStep5b");
+    if(b5) b5.addEventListener("click",function(){ renderStep5(); goStep(5); });
+  }
+
+  function paintFreq(plain){
+    var letters=[" ","e","t","a","o","i","n","s","h","r","d","l","u"];
+    var counts={}, n=plain.length;
+    plain.forEach(function(b){ var ch=String.fromCharCode(b).toLowerCase(); counts[ch]=(counts[ch]||0)+1; });
+    var maxF=0.20;
+    var html='<div class="boxlabel" style="margin-top:14px">Letter frequencies — this candidate vs English</div>';
+    letters.forEach(function(ch){
+      var got=(counts[ch]||0)/n, exp=FREQ[ch];
+      html+='<div class="frow"><span class="flab">'+(ch===" "?"␣":ch)+'</span>'+
+        '<span class="ftrack"><span class="ffill got" style="display:block;width:'+Math.min(100,got/maxF*100)+'%"></span></span>'+
+        '<span class="ftrack"><span class="ffill exp" style="display:block;width:'+Math.min(100,exp/maxF*100)+'%"></span></span></div>';
+    });
+    html+='<div class="freq-key"><span class="sw" style="background:var(--amber)"></span>decrypted column'+
+          '<span class="sw" style="background:#5a4f38"></span>English'+
+          '<span style="margin-left:10px">␣ = space</span></div>';
+    $("freqChart").innerHTML=html;
+  }
+
+  /* ---------- step 5 ---------- */
+  function renderStep5(){
+    var body=$("step5body");
+    if(!state.chosenLen || state.solved.some(function(v){return v===null||v===undefined;})){
+      body.innerHTML='<p class="why">Confirm every key byte in Step 4 first.</p>'; return;
+    }
+    var recoveredKey=state.solved.slice();
+    var plain=new Uint8Array(state.cipher.length);
+    for(var i=0;i<state.cipher.length;i++) plain[i]=state.cipher[i]^recoveredKey[i%state.chosenLen];
+    var recoveredText=dec.decode(plain);
+    var actualKeyText=dec.decode(state.keyBytes);
+    var recoveredKeyText=dec.decode(new Uint8Array(recoveredKey));
+    var exact = recoveredKeyText===actualKeyText;
+    var isRepeat = !exact && state.chosenLen%state.keyBytes.length===0 &&
+      recoveredKey.every(function(b,i){ return b===state.keyBytes[i%state.keyBytes.length]; });
+    var correctBytes=0;
+    for(var j=0;j<state.cipher.length;j++) if(plain[j]===state.msgBytes[j]) correctBytes++;
+    var pct=(100*correctBytes/state.cipher.length).toFixed(1);
+
+    // highlight wrong bytes (only meaningful if lengths align positionally)
+    var shown="";
+    if(exact||isRepeat){ shown=esc(recoveredText); }
+    else{
+      var chars=Array.from(recoveredText);
+      // byte-level highlight is approximate for multibyte text; fine for display
+      shown=chars.map(function(ch,idx){
+        return (idx<plain.length && plain[idx]!==state.msgBytes[idx])
+          ? '<span class="wrong">'+esc(ch)+'</span>' : esc(ch);
+      }).join("");
+    }
+
+    var verdict;
+    if(exact) verdict='<div class="verdict good"><b>Cracked, byte for byte.</b> Statistics recovered the exact key — no guessing, no leaked password, just the lumpiness of English showing through a repeating key. '+pct+'% of the message bytes are correct.</div>';
+    else if(isRepeat) verdict='<div class="verdict good"><b>Cracked.</b> You recovered the key repeated — <code>'+esc(recoveredKeyText)+'</code> is <code>'+esc(actualKeyText)+'</code> wearing its multiple-length coat from Step 2. The message decrypts perfectly ('+pct+'%).</div>';
+    else verdict='<div class="verdict meh"><b>'+pct+'% of bytes correct.</b> The highlighted characters sit in columns whose key byte came out wrong — thin columns or an unlucky message. Head back to Step 4, look at those columns’ runners-up, and try the next candidate. Real cryptanalysis is exactly this loop.</div>';
+
+    body.innerHTML=
+      '<div class="boxlabel" style="margin-top:0">Recovered message</div>'+
+      '<div class="recovered">'+shown+'</div>'+
+      '<div class="compare">'+
+        '<div class="box"><div class="l">Key you recovered</div><div class="big" style="color:var(--amber2)">'+esc(recoveredKeyText)+'</div>'+
+        '<div class="meta">'+recoveredKey.map(function(b){return "0x"+hex2(b);}).join(" ")+'</div></div>'+
+        '<div class="box"><div class="l">Actual key</div><div class="big">'+esc(actualKeyText)+'</div>'+
+        '<div class="meta">'+Array.prototype.map.call(state.keyBytes,function(b){return "0x"+hex2(b);}).join(" ")+'</div></div>'+
+      '</div>'+verdict+
+      '<div class="row"><button class="btn" id="copyRecovered" type="button">Copy recovered message</button>'+
+      '<button class="btn" id="backStep4" type="button">Adjust a key byte</button><span class="sp"></span>'+
+      '<button class="btn primary" id="againBtn" type="button">Crack another →</button></div>';
+
+    $("copyRecovered").addEventListener("click",function(){ copyText(recoveredText,"Recovered message copied"); });
+    $("backStep4").addEventListener("click",function(){ goStep(4); });
+    $("againBtn").addEventListener("click",function(){
+      state.unlocked=1; renderRail();
+      $("setupFields").classList.remove("hidden"); state.setupHidden=false; $("hiddenNote").textContent="";
+      $("step1").scrollIntoView({behavior:"smooth",block:"start"});
+      $("msg").focus();
+    });
+  }
+
+  renderRail(); updateCounts();
+})();
+</script>
+</body>
+</html>
