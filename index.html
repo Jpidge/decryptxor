@@ -135,7 +135,7 @@
   @media(max-width:560px){.bar-row{grid-template-columns:56px 1fr 50px;gap:7px;padding:5px 6px}}
 
   /* slice grid */
-  .slice{display:grid;gap:4px;margin-top:12px}
+  .slice{display:grid;gap:4px;margin-top:12px;overflow-x:auto;padding-bottom:6px}
   .slice .cell{
     font-family:var(--mono);font-size:12px;text-align:center;padding:6px 1px;border-radius:7px;
     background:#17191c;border:1px solid var(--line);min-width:0;overflow:hidden;
@@ -271,8 +271,8 @@
     <div id="setupFields">
       <label class="f" for="msg">Message <span>(the secret text. Several sentences of plain English work best)</span></label>
       <textarea id="msg" spellcheck="false" placeholder="Type a message, or load the sample…"></textarea>
-      <label class="f" for="key">Key <span>(a short word that will be repeated. Up to 24 characters)</span></label>
-      <input type="text" id="key" spellcheck="false" autocomplete="off" placeholder="e.g. CRUMB" maxlength="24">
+      <label class="f" for="key">Key <span>(a short word that will be repeated. Up to 35 characters)</span></label>
+      <input type="text" id="key" spellcheck="false" autocomplete="off" placeholder="e.g. CRUMB" maxlength="35">
       <div class="row">
         <button class="btn" id="sampleBtn" type="button">Load the sample</button>
         <span class="meta" id="counts"></span>
@@ -462,7 +462,7 @@
 
   var state = {
     msgBytes:null, keyBytes:null, cipher:null,
-    maxLen:16, hamming:[], pick:null, pickLocked:false,
+    maxLen:35, hamming:[], pick:null, pickLocked:false,
     chosenLen:null, columns:[], solved:[], currentCol:0,
     colState:{}, unlocked:1, setupHidden:false, external:false
   };
@@ -654,7 +654,7 @@
   }
   function computeHamming(){
     var ct=state.cipher;
-    state.maxLen=Math.max(4,Math.min(16,Math.floor(ct.length/8)));
+    state.maxLen=Math.max(4,Math.min(35,Math.floor(ct.length/8)));
     state.hamming=[];
     for(var L=1;L<=state.maxLen;L++){
       var blocks=[];
@@ -766,7 +766,7 @@
   function renderSlice(){
     var L=state.chosenLen, ct=state.cipher;
     var rows=Math.min(14,Math.ceil(ct.length/L));
-    var html='<div class="slice" style="grid-template-columns:repeat('+L+',minmax(0,1fr))">';
+    var html='<div class="slice" style="grid-template-columns:repeat('+L+',minmax(34px,1fr))">';
     for(var c=0;c<L;c++)
       html+='<div class="head" style="background:'+COL_COLORS[c%COL_COLORS.length]+'">K'+c+'</div>';
     for(var r=0;r<rows;r++){
